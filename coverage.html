@@ -1,0 +1,1222 @@
+
+<!DOCTYPE html>
+<html>
+	<head>
+		<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+		<title>ctrl: Go Coverage Report</title>
+		<style>
+			body {
+				background: black;
+				color: rgb(80, 80, 80);
+			}
+			body, pre, #legend span {
+				font-family: Menlo, monospace;
+				font-weight: bold;
+			}
+			#topbar {
+				background: black;
+				position: fixed;
+				top: 0; left: 0; right: 0;
+				height: 42px;
+				border-bottom: 1px solid rgb(80, 80, 80);
+			}
+			#content {
+				margin-top: 50px;
+			}
+			#nav, #legend {
+				float: left;
+				margin-left: 10px;
+			}
+			#legend {
+				margin-top: 12px;
+			}
+			#nav {
+				margin-top: 10px;
+			}
+			#legend span {
+				margin: 0 5px;
+			}
+			.cov0 { color: rgb(192, 0, 0) }
+.cov1 { color: rgb(128, 128, 128) }
+.cov2 { color: rgb(116, 140, 131) }
+.cov3 { color: rgb(104, 152, 134) }
+.cov4 { color: rgb(92, 164, 137) }
+.cov5 { color: rgb(80, 176, 140) }
+.cov6 { color: rgb(68, 188, 143) }
+.cov7 { color: rgb(56, 200, 146) }
+.cov8 { color: rgb(44, 212, 149) }
+.cov9 { color: rgb(32, 224, 152) }
+.cov10 { color: rgb(20, 236, 155) }
+
+		</style>
+	</head>
+	<body>
+		<div id="topbar">
+			<div id="nav">
+				<select id="files">
+				
+				<option value="file0">github.com/JMURv/avito-spring/internal/ctrl/ctrl.go (100.0%)</option>
+				
+				<option value="file1">github.com/JMURv/avito-spring/internal/hdl/grpc/grpc.go (50.0%)</option>
+				
+				<option value="file2">github.com/JMURv/avito-spring/internal/hdl/http/http.go (20.0%)</option>
+				
+				<option value="file3">github.com/JMURv/avito-spring/internal/hdl/http/routes.go (83.0%)</option>
+				
+				<option value="file4">github.com/JMURv/avito-spring/internal/repo/db/db.go (84.3%)</option>
+				
+				<option value="file5">github.com/JMURv/avito-spring/internal/repo/db/db_utils.go (0.0%)</option>
+				
+				</select>
+			</div>
+			<div id="legend">
+				<span>not tracked</span>
+			
+				<span class="cov0">not covered</span>
+				<span class="cov8">covered</span>
+			
+			</div>
+		</div>
+		<div id="content">
+		
+		<pre class="file" id="file0" style="display: none">package ctrl
+
+import (
+        "context"
+        "errors"
+        "github.com/JMURv/avito-spring/internal/auth"
+        dto "github.com/JMURv/avito-spring/internal/dto/gen"
+        md "github.com/JMURv/avito-spring/internal/models"
+        metrics "github.com/JMURv/avito-spring/internal/observability/metrics/prometheus"
+        "github.com/JMURv/avito-spring/internal/repo"
+        "github.com/google/uuid"
+        "go.uber.org/zap"
+        "time"
+)
+
+type AppRepo interface {
+        GetUserByEmail(ctx context.Context, email string) (*md.User, error)
+        CreateUser(ctx context.Context, req *dto.RegisterPostReq) (uuid.UUID, error)
+        CreatePVZ(ctx context.Context, req *dto.PVZ) (uuid.UUID, time.Time, error)
+        GetPVZ(ctx context.Context, page, limit int64, startDate, endDate time.Time) ([]*dto.PvzGetOKItem, error)
+        CloseLastReception(ctx context.Context, id uuid.UUID) (*dto.Reception, error)
+        DeleteLastProduct(ctx context.Context, id uuid.UUID) error
+        CreateReception(ctx context.Context, req *dto.ReceptionsPostReq) (*dto.Reception, error)
+        AddItemToReception(ctx context.Context, req *dto.ProductsPostReq) (*dto.Product, error)
+
+        GetPVZList(ctx context.Context) ([]*md.PVZ, error)
+}
+
+type AppCtrl interface {
+        DummyLogin(ctx context.Context, req *dto.DummyLoginPostReq) (dto.Token, error)
+        Login(ctx context.Context, req *dto.LoginPostReq) (dto.Token, error)
+        Register(ctx context.Context, req *dto.RegisterPostReq) (*dto.User, error)
+        GetPVZ(ctx context.Context, page, limit int64, startDate, endDate time.Time) ([]*dto.PvzGetOKItem, error)
+        CreatePVZ(ctx context.Context, req *dto.PVZ) (*dto.PVZ, error)
+        CloseLastReception(ctx context.Context, id uuid.UUID) (*dto.Reception, error)
+        DeleteLastProduct(ctx context.Context, id uuid.UUID) error
+        CreateReception(ctx context.Context, req *dto.ReceptionsPostReq) (*dto.Reception, error)
+        AddItemToReception(ctx context.Context, req *dto.ProductsPostReq) (*dto.Product, error)
+
+        GetPVZList(ctx context.Context) ([]*md.PVZ, error)
+}
+
+type Controller struct {
+        repo AppRepo
+        au   auth.Core
+}
+
+func New(repo AppRepo, au auth.Core) *Controller <span class="cov8" title="1">{
+        return &amp;Controller{
+                repo: repo,
+                au:   au,
+        }
+}</span>
+
+func (c *Controller) DummyLogin(_ context.Context, req *dto.DummyLoginPostReq) (dto.Token, error) <span class="cov8" title="1">{
+        token, err := c.au.NewToken(uuid.New(), string(req.Role))
+        if err != nil </span><span class="cov8" title="1">{
+                return "", err
+        }</span>
+
+        <span class="cov8" title="1">return dto.Token(token), nil</span>
+}
+
+func (c *Controller) Login(ctx context.Context, req *dto.LoginPostReq) (dto.Token, error) <span class="cov8" title="1">{
+        usr, err := c.repo.GetUserByEmail(ctx, req.Email)
+        if err != nil </span><span class="cov8" title="1">{
+                if errors.Is(err, repo.ErrNotFound) </span><span class="cov8" title="1">{
+                        zap.L().Debug("User not found", zap.String("email", req.Email))
+                        return "", auth.ErrInvalidCredentials
+                }</span>
+                <span class="cov8" title="1">zap.L().Error("Failed to get user by email", zap.Error(err))
+                return "", err</span>
+        }
+
+        <span class="cov8" title="1">err = c.au.ComparePasswords([]byte(usr.Password), []byte(req.Password))
+        if err != nil </span><span class="cov8" title="1">{
+                if errors.Is(err, auth.ErrInvalidCredentials) </span><span class="cov8" title="1">{
+                        zap.L().Debug("Password mismatch", zap.String("email", req.Email))
+                        return "", auth.ErrInvalidCredentials
+                }</span>
+                <span class="cov8" title="1">zap.L().Error("Failed to compare passwords", zap.Error(err))
+                return "", err</span>
+        }
+
+        <span class="cov8" title="1">token, err := c.au.NewToken(usr.ID, usr.Role)
+        if err != nil </span><span class="cov8" title="1">{
+                return "", err
+        }</span>
+
+        <span class="cov8" title="1">return dto.Token(token), nil</span>
+}
+
+func (c *Controller) Register(ctx context.Context, req *dto.RegisterPostReq) (*dto.User, error) <span class="cov8" title="1">{
+        var err error
+        var id uuid.UUID
+
+        req.Password, err = c.au.Hash(req.Password)
+        if err != nil </span><span class="cov8" title="1">{
+                return nil, err
+        }</span>
+
+        <span class="cov8" title="1">id, err = c.repo.CreateUser(ctx, req)
+        if err != nil </span><span class="cov8" title="1">{
+                zap.L().Error("Failed to create user", zap.Error(err))
+                return nil, err
+        }</span>
+
+        <span class="cov8" title="1">return &amp;dto.User{
+                ID: dto.OptUUID{
+                        Value: id,
+                        Set:   true,
+                },
+                Email: req.Email,
+                Role:  dto.UserRole(req.Role),
+        }, nil</span>
+}
+
+func (c *Controller) GetPVZ(ctx context.Context, page, limit int64, startDate, endDate time.Time) ([]*dto.PvzGetOKItem, error) <span class="cov8" title="1">{
+        res, err := c.repo.GetPVZ(ctx, page, limit, startDate, endDate)
+        if err != nil </span><span class="cov8" title="1">{
+                zap.L().Error("Failed to get PVZ", zap.Error(err))
+                return nil, err
+        }</span>
+
+        <span class="cov8" title="1">return res, nil</span>
+}
+
+func (c *Controller) CreatePVZ(ctx context.Context, req *dto.PVZ) (*dto.PVZ, error) <span class="cov8" title="1">{
+        id, createdAt, err := c.repo.CreatePVZ(ctx, req)
+        if err != nil </span><span class="cov8" title="1">{
+                zap.L().Error("Failed to create PVZ", zap.Error(err))
+                return nil, err
+        }</span>
+
+        <span class="cov8" title="1">metrics.CreatedPVZ.Inc()
+        return &amp;dto.PVZ{
+                ID: dto.OptUUID{
+                        Value: id,
+                        Set:   true,
+                },
+                RegistrationDate: dto.OptDateTime{
+                        Value: createdAt,
+                        Set:   true,
+                },
+                City: req.City,
+        }, nil</span>
+}
+
+func (c *Controller) CloseLastReception(ctx context.Context, id uuid.UUID) (*dto.Reception, error) <span class="cov8" title="1">{
+        res, err := c.repo.CloseLastReception(ctx, id)
+        if err != nil </span><span class="cov8" title="1">{
+                if errors.Is(err, repo.ErrReceptionAlreadyClosed) </span><span class="cov8" title="1">{
+                        zap.L().Debug("Reception already closed", zap.String("id", id.String()))
+                        return nil, ErrReceptionAlreadyClosed
+                }</span>
+                <span class="cov8" title="1">zap.L().Error("Failed to close last reception", zap.String("id", id.String()), zap.Error(err))
+                return nil, err</span>
+        }
+
+        <span class="cov8" title="1">return res, nil</span>
+}
+
+func (c *Controller) DeleteLastProduct(ctx context.Context, id uuid.UUID) error <span class="cov8" title="1">{
+        err := c.repo.DeleteLastProduct(ctx, id)
+        if err != nil </span><span class="cov8" title="1">{
+                if errors.Is(err, repo.ErrNoActiveReception) </span><span class="cov8" title="1">{
+                        zap.L().Debug("No active reception", zap.String("id", id.String()))
+                        return ErrNoActiveReception
+                }</span>
+                <span class="cov8" title="1">if errors.Is(err, repo.ErrNoItems) </span><span class="cov8" title="1">{
+                        zap.L().Debug("No items for deletion", zap.String("id", id.String()))
+                        return ErrNoItems
+                }</span>
+                <span class="cov8" title="1">zap.L().Error("Failed to delete last product ", zap.String("id", id.String()), zap.Error(err))
+                return err</span>
+        }
+
+        <span class="cov8" title="1">return nil</span>
+}
+
+func (c *Controller) CreateReception(ctx context.Context, req *dto.ReceptionsPostReq) (*dto.Reception, error) <span class="cov8" title="1">{
+        res, err := c.repo.CreateReception(ctx, req)
+        if err != nil </span><span class="cov8" title="1">{
+                if errors.Is(err, repo.ErrReceptionStillOpen) </span><span class="cov8" title="1">{
+                        zap.L().Debug("Reception still open", zap.String("uid", req.PvzId.String()))
+                        return nil, ErrReceptionStillOpen
+                }</span>
+
+                <span class="cov8" title="1">zap.L().Error("Failed to create reception", zap.String("uid", req.PvzId.String()), zap.Error(err))
+                return nil, err</span>
+        }
+
+        <span class="cov8" title="1">metrics.CreatedOrderReceipts.Inc()
+        return res, nil</span>
+}
+
+func (c *Controller) AddItemToReception(ctx context.Context, req *dto.ProductsPostReq) (*dto.Product, error) <span class="cov8" title="1">{
+        res, err := c.repo.AddItemToReception(ctx, req)
+        if err != nil </span><span class="cov8" title="1">{
+                if errors.Is(err, repo.ErrNoActiveReception) </span><span class="cov8" title="1">{
+                        zap.L().Debug(
+                                "No active reception",
+                                zap.String("uid", req.PvzId.String()),
+                                zap.String("type", string(req.Type)),
+                        )
+                        return nil, ErrNoActiveReception
+                }</span>
+
+                <span class="cov8" title="1">if errors.Is(err, repo.ErrTypeIsNotValid) </span><span class="cov8" title="1">{
+                        zap.L().Debug(
+                                "Type is not valid",
+                                zap.String("uid", req.PvzId.String()),
+                                zap.String("type", string(req.Type)),
+                        )
+                        return nil, ErrTypeIsNotValid
+                }</span>
+
+                <span class="cov8" title="1">zap.L().Error(
+                        "Failed to create reception",
+                        zap.String("uid", req.PvzId.String()),
+                        zap.String("type", string(req.Type)),
+                        zap.Error(err),
+                )
+                return nil, err</span>
+        }
+
+        <span class="cov8" title="1">metrics.AddedProducts.Inc()
+        return res, nil</span>
+}
+
+func (c *Controller) GetPVZList(ctx context.Context) ([]*md.PVZ, error) <span class="cov8" title="1">{
+        res, err := c.repo.GetPVZList(ctx)
+        if err != nil </span><span class="cov8" title="1">{
+                zap.L().Error("Failed to get pvzs list", zap.Error(err))
+                return nil, err
+        }</span>
+
+        <span class="cov8" title="1">return res, nil</span>
+}
+</pre>
+		
+		<pre class="file" id="file1" style="display: none">package grpc
+
+import (
+        "context"
+        "errors"
+        "fmt"
+        gen "github.com/JMURv/avito-spring/api/grpc/v1/gen"
+        "github.com/JMURv/avito-spring/internal/ctrl"
+        "github.com/JMURv/avito-spring/internal/hdl"
+        "github.com/JMURv/avito-spring/internal/models/mapper"
+        "go.uber.org/zap"
+        "google.golang.org/grpc"
+        "google.golang.org/grpc/codes"
+        "google.golang.org/grpc/health"
+        "google.golang.org/grpc/health/grpc_health_v1"
+        "google.golang.org/grpc/reflection"
+        "google.golang.org/grpc/status"
+        "net"
+)
+
+type Handler struct {
+        gen.PVZServiceServer
+        srv  *grpc.Server
+        hsrv *health.Server
+        ctrl ctrl.AppCtrl
+}
+
+func New(name string, ctrl ctrl.AppCtrl) *Handler <span class="cov8" title="1">{
+        srv := grpc.NewServer()
+        reflection.Register(srv)
+
+        hsrv := health.NewServer()
+        hsrv.SetServingStatus(name, grpc_health_v1.HealthCheckResponse_SERVING)
+        return &amp;Handler{
+                ctrl: ctrl,
+                srv:  srv,
+                hsrv: hsrv,
+        }
+}</span>
+
+func (h *Handler) Start(port int) <span class="cov0" title="0">{
+        gen.RegisterPVZServiceServer(h.srv, h)
+        grpc_health_v1.RegisterHealthServer(h.srv, h.hsrv)
+
+        portStr := fmt.Sprintf(":%v", port)
+        lis, err := net.Listen("tcp", portStr)
+        if err != nil </span><span class="cov0" title="0">{
+                zap.L().Fatal("failed to listen", zap.Error(err))
+        }</span>
+
+        <span class="cov0" title="0">zap.L().Info(
+                "Starting GRPC server",
+                zap.String("addr", portStr),
+        )
+        if err = h.srv.Serve(lis); err != nil &amp;&amp; !errors.Is(err, grpc.ErrServerStopped) </span><span class="cov0" title="0">{
+                zap.L().Fatal("failed to serve", zap.Error(err))
+        }</span>
+}
+
+func (h *Handler) Close(_ context.Context) error <span class="cov0" title="0">{
+        h.srv.GracefulStop()
+        return nil
+}</span>
+
+func (h *Handler) GetPVZList(ctx context.Context, req *gen.GetPVZListRequest) (*gen.GetPVZListResponse, error) <span class="cov8" title="1">{
+        if req == nil </span><span class="cov8" title="1">{
+                return nil, status.Errorf(codes.InvalidArgument, hdl.ErrDecodeRequest.Error())
+        }</span>
+
+        <span class="cov8" title="1">res, err := h.ctrl.GetPVZList(ctx)
+        if err != nil </span><span class="cov8" title="1">{
+                return nil, status.Errorf(codes.Internal, hdl.ErrInternal.Error())
+        }</span>
+
+        <span class="cov8" title="1">return &amp;gen.GetPVZListResponse{
+                Pvzs: mapper.ListPVZsToProto(res),
+        }, nil</span>
+}
+</pre>
+		
+		<pre class="file" id="file2" style="display: none">package http
+
+import (
+        "context"
+        "fmt"
+        "github.com/JMURv/avito-spring/internal/auth"
+        "github.com/JMURv/avito-spring/internal/ctrl"
+        mid "github.com/JMURv/avito-spring/internal/hdl/http/middleware"
+        chi "github.com/go-chi/chi/v5"
+        "github.com/go-chi/chi/v5/middleware"
+        "go.uber.org/zap"
+        "net/http"
+        "time"
+)
+
+type Handler struct {
+        Router *chi.Mux
+        srv    *http.Server
+        ctrl   ctrl.AppCtrl
+        au     auth.Core
+}
+
+func New(ctrl ctrl.AppCtrl, au auth.Core) *Handler <span class="cov8" title="1">{
+        r := chi.NewRouter()
+        return &amp;Handler{
+                Router: r,
+                ctrl:   ctrl,
+                au:     au,
+        }
+}</span>
+
+func (h *Handler) Start(port int) <span class="cov0" title="0">{
+        h.Router.Use(
+                middleware.RequestID,
+                middleware.RealIP,
+                middleware.Recoverer,
+                middleware.Logger,
+                mid.PromMetrics,
+        )
+
+        h.RegisterRoutes()
+        h.srv = &amp;http.Server{
+                Handler:      h.Router,
+                Addr:         fmt.Sprintf(":%v", port),
+                WriteTimeout: 15 * time.Second,
+                ReadTimeout:  15 * time.Second,
+                IdleTimeout:  60 * time.Second,
+        }
+
+        zap.L().Info(
+                "Starting HTTP server",
+                zap.String("addr", h.srv.Addr),
+        )
+        err := h.srv.ListenAndServe()
+        if err != nil &amp;&amp; err != http.ErrServerClosed </span><span class="cov0" title="0">{
+                zap.L().Debug("Server error", zap.Error(err))
+        }</span>
+}
+
+func (h *Handler) Close(ctx context.Context) error <span class="cov0" title="0">{
+        return h.srv.Shutdown(ctx)
+}</span>
+</pre>
+		
+		<pre class="file" id="file3" style="display: none">package http
+
+import (
+        "errors"
+        "github.com/JMURv/avito-spring/internal/auth"
+        "github.com/JMURv/avito-spring/internal/ctrl"
+        dto "github.com/JMURv/avito-spring/internal/dto/gen"
+        "github.com/JMURv/avito-spring/internal/hdl"
+        mid "github.com/JMURv/avito-spring/internal/hdl/http/middleware"
+        "github.com/JMURv/avito-spring/internal/hdl/http/utils"
+        md "github.com/JMURv/avito-spring/internal/models"
+        "github.com/go-chi/chi/v5"
+        "github.com/google/uuid"
+        "go.uber.org/zap"
+        "net/http"
+        "strconv"
+        "strings"
+        "time"
+)
+
+func (h *Handler) RegisterRoutes() <span class="cov0" title="0">{
+        h.Router.Get(
+                "/health", func(w http.ResponseWriter, r *http.Request) </span><span class="cov0" title="0">{
+                        utils.SuccessResponse(w, http.StatusOK, "OK")
+                }</span>,
+        )
+
+        <span class="cov0" title="0">h.Router.Post("/dummyLogin", h.dummyLogin)
+        h.Router.Post("/register", h.register)
+        h.Router.Post("/login", h.login)
+        h.Router.Route(
+                "/pvz", func(r chi.Router) </span><span class="cov0" title="0">{
+                        r.With(mid.Auth(h.au, md.ModeratorRole, md.EmployeeRole)).Get("/", h.getPVZ)
+                        r.With(mid.Auth(h.au, md.ModeratorRole)).Post("/", h.createPVZ)
+
+                        r.Route(
+                                "/{id}", func(r chi.Router) </span><span class="cov0" title="0">{
+                                        r.With(mid.Auth(h.au)).Post("/close_last_reception", h.closeLastReception)
+                                        r.With(mid.Auth(h.au, md.EmployeeRole)).Post("/delete_last_product", h.deleteLastProduct)
+                                }</span>,
+                        )
+                },
+        )
+
+        <span class="cov0" title="0">h.Router.With(mid.Auth(h.au, md.EmployeeRole)).Post("/receptions", h.createReception)
+        h.Router.With(mid.Auth(h.au, md.EmployeeRole)).Post("/products", h.addItemToReception)</span>
+}
+
+func (h *Handler) dummyLogin(w http.ResponseWriter, r *http.Request) <span class="cov8" title="1">{
+        req := &amp;dto.DummyLoginPostReq{}
+        if err := utils.Parse(r, req); err != nil </span><span class="cov8" title="1">{
+                utils.ErrResponse(w, http.StatusBadRequest, err)
+                return
+        }</span>
+
+        <span class="cov8" title="1">if err := req.Validate(); err != nil </span><span class="cov8" title="1">{
+                utils.ErrResponse(w, http.StatusBadRequest, err)
+                return
+        }</span>
+
+        <span class="cov8" title="1">res, err := h.ctrl.DummyLogin(r.Context(), req)
+        if err != nil </span><span class="cov8" title="1">{
+                utils.ErrResponse(w, http.StatusInternalServerError, hdl.ErrInternal)
+                return
+        }</span>
+
+        <span class="cov8" title="1">utils.TextResponse(w, http.StatusOK, []byte(res))</span>
+}
+
+func (h *Handler) register(w http.ResponseWriter, r *http.Request) <span class="cov8" title="1">{
+        req := &amp;dto.RegisterPostReq{}
+        if err := utils.Parse(r, req); err != nil </span><span class="cov8" title="1">{
+                utils.ErrResponse(w, http.StatusBadRequest, err)
+                return
+        }</span>
+
+        <span class="cov8" title="1">if err := req.Validate(); err != nil </span><span class="cov0" title="0">{
+                utils.ErrResponse(w, http.StatusBadRequest, err)
+                return
+        }</span>
+
+        <span class="cov8" title="1">res, err := h.ctrl.Register(r.Context(), req)
+        if err != nil </span><span class="cov8" title="1">{
+                utils.ErrResponse(w, http.StatusInternalServerError, hdl.ErrInternal)
+                return
+        }</span>
+
+        <span class="cov8" title="1">utils.SuccessResponse(w, http.StatusCreated, res)</span>
+}
+
+func (h *Handler) login(w http.ResponseWriter, r *http.Request) <span class="cov8" title="1">{
+        req := &amp;dto.LoginPostReq{}
+        if err := utils.Parse(r, req); err != nil </span><span class="cov8" title="1">{
+                utils.ErrResponse(w, http.StatusBadRequest, err)
+                return
+        }</span>
+
+        <span class="cov8" title="1">if err := req.Validate(); err != nil </span><span class="cov8" title="1">{
+                utils.ErrResponse(w, http.StatusBadRequest, err)
+                return
+        }</span>
+
+        <span class="cov8" title="1">res, err := h.ctrl.Login(r.Context(), req)
+        if err != nil </span><span class="cov8" title="1">{
+                if errors.Is(err, auth.ErrInvalidCredentials) </span><span class="cov8" title="1">{
+                        utils.ErrResponse(w, http.StatusUnauthorized, err)
+                        return
+                }</span>
+                <span class="cov8" title="1">utils.ErrResponse(w, http.StatusInternalServerError, hdl.ErrInternal)
+                return</span>
+        }
+
+        <span class="cov8" title="1">utils.TextResponse(w, http.StatusOK, []byte(res))</span>
+}
+
+func (h *Handler) getPVZ(w http.ResponseWriter, r *http.Request) <span class="cov8" title="1">{
+        page, err := strconv.ParseInt(r.URL.Query().Get("page"), 10, 64)
+        if err != nil || page &lt; 1 </span><span class="cov0" title="0">{
+                page = 1
+        }</span>
+
+        <span class="cov8" title="1">limit, err := strconv.ParseInt(r.URL.Query().Get("limit"), 10, 64)
+        if err != nil || limit &lt; 1 </span><span class="cov0" title="0">{
+                limit = 10
+        }</span>
+
+        <span class="cov8" title="1">var startDate, endDate time.Time
+        startDate, err = time.Parse(time.RFC3339, r.URL.Query().Get("startDate"))
+        if err != nil </span><span class="cov0" title="0">{
+                startDate = time.Now().AddDate(-1000, 0, 0)
+                zap.L().Debug(
+                        "Invalid date format. Please, use RFC3339 format. No search by date will be applied.",
+                        zap.String("date", r.URL.Query().Get("startDate")),
+                )
+        }</span>
+
+        <span class="cov8" title="1">endDate, err = time.Parse(time.RFC3339, r.URL.Query().Get("endDate"))
+        if err != nil </span><span class="cov0" title="0">{
+                endDate = time.Now()
+                zap.L().Debug(
+                        "Invalid date format. Please, use RFC3339 format. No search by date will be applied.",
+                        zap.String("date", r.URL.Query().Get("endDate")),
+                )
+        }</span>
+
+        <span class="cov8" title="1">res, err := h.ctrl.GetPVZ(r.Context(), page, limit, startDate, endDate)
+        if err != nil </span><span class="cov8" title="1">{
+                utils.ErrResponse(w, http.StatusInternalServerError, hdl.ErrInternal)
+                return
+        }</span>
+
+        <span class="cov8" title="1">utils.SuccessResponse(w, http.StatusOK, res)</span>
+}
+
+func (h *Handler) createPVZ(w http.ResponseWriter, r *http.Request) <span class="cov8" title="1">{
+        req := &amp;dto.PVZ{}
+        if err := utils.Parse(r, req); err != nil </span><span class="cov8" title="1">{
+                utils.ErrResponse(w, http.StatusBadRequest, err)
+                return
+        }</span>
+
+        <span class="cov8" title="1">if err := req.Validate(); err != nil </span><span class="cov8" title="1">{
+                utils.ErrResponse(w, http.StatusBadRequest, err)
+                return
+        }</span>
+
+        <span class="cov8" title="1">res, err := h.ctrl.CreatePVZ(r.Context(), req)
+        if err != nil </span><span class="cov8" title="1">{
+                utils.ErrResponse(w, http.StatusInternalServerError, hdl.ErrInternal)
+                return
+        }</span>
+
+        <span class="cov8" title="1">utils.SuccessResponse(w, http.StatusCreated, res)</span>
+}
+
+func (h *Handler) closeLastReception(w http.ResponseWriter, r *http.Request) <span class="cov8" title="1">{
+        parts := strings.Split(r.URL.Path, "/")
+        if len(parts) != 4 </span><span class="cov8" title="1">{
+                utils.ErrResponse(w, http.StatusBadRequest, ErrInvalidPathSegments)
+                return
+        }</span>
+
+        <span class="cov8" title="1">pvzID, err := uuid.Parse(parts[2])
+        if err != nil || pvzID == uuid.Nil </span><span class="cov8" title="1">{
+                utils.ErrResponse(w, http.StatusBadRequest, ErrFailedToParseUUID)
+                return
+        }</span>
+
+        <span class="cov8" title="1">res, err := h.ctrl.CloseLastReception(r.Context(), pvzID)
+        if err != nil </span><span class="cov8" title="1">{
+                if errors.Is(err, ctrl.ErrReceptionAlreadyClosed) </span><span class="cov8" title="1">{
+                        utils.ErrResponse(w, http.StatusBadRequest, err)
+                        return
+                }</span>
+                <span class="cov8" title="1">utils.ErrResponse(w, http.StatusInternalServerError, hdl.ErrInternal)
+                return</span>
+        }
+
+        <span class="cov8" title="1">utils.SuccessResponse(w, http.StatusOK, res)</span>
+}
+
+func (h *Handler) deleteLastProduct(w http.ResponseWriter, r *http.Request) <span class="cov8" title="1">{
+        parts := strings.Split(r.URL.Path, "/")
+        if len(parts) != 4 </span><span class="cov8" title="1">{
+                utils.ErrResponse(w, http.StatusBadRequest, ErrInvalidPathSegments)
+                return
+        }</span>
+
+        <span class="cov8" title="1">pvzID, err := uuid.Parse(parts[2])
+        if err != nil || pvzID == uuid.Nil </span><span class="cov8" title="1">{
+                zap.L().Debug("Failed to parse uuid", zap.String("uuid", parts[2]), zap.Error(err))
+                utils.ErrResponse(w, http.StatusBadRequest, ErrFailedToParseUUID)
+                return
+        }</span>
+
+        <span class="cov8" title="1">err = h.ctrl.DeleteLastProduct(r.Context(), pvzID)
+        if err != nil </span><span class="cov8" title="1">{
+                if errors.Is(err, ctrl.ErrNoActiveReception) || errors.Is(err, ctrl.ErrNoItems) </span><span class="cov8" title="1">{
+                        utils.ErrResponse(w, http.StatusBadRequest, err)
+                        return
+                }</span>
+                <span class="cov8" title="1">utils.ErrResponse(w, http.StatusInternalServerError, hdl.ErrInternal)
+                return</span>
+        }
+
+        <span class="cov8" title="1">utils.StatusResponse(w, http.StatusOK)</span>
+}
+
+func (h *Handler) createReception(w http.ResponseWriter, r *http.Request) <span class="cov8" title="1">{
+        req := &amp;dto.ReceptionsPostReq{}
+        if err := utils.Parse(r, req); err != nil </span><span class="cov8" title="1">{
+                utils.ErrResponse(w, http.StatusBadRequest, err)
+                return
+        }</span>
+
+        <span class="cov8" title="1">if req.PvzId == uuid.Nil </span><span class="cov0" title="0">{
+                utils.ErrResponse(w, http.StatusBadRequest, ErrInvalidPathSegments)
+                return
+        }</span>
+
+        <span class="cov8" title="1">res, err := h.ctrl.CreateReception(r.Context(), req)
+        if err != nil </span><span class="cov8" title="1">{
+                if errors.Is(err, ctrl.ErrReceptionStillOpen) </span><span class="cov8" title="1">{
+                        utils.ErrResponse(w, http.StatusBadRequest, err)
+                        return
+                }</span>
+                <span class="cov8" title="1">utils.ErrResponse(w, http.StatusInternalServerError, hdl.ErrInternal)
+                return</span>
+        }
+
+        <span class="cov8" title="1">utils.SuccessResponse(w, http.StatusCreated, res)</span>
+}
+
+func (h *Handler) addItemToReception(w http.ResponseWriter, r *http.Request) <span class="cov8" title="1">{
+        req := &amp;dto.ProductsPostReq{}
+        if err := utils.Parse(r, req); err != nil </span><span class="cov8" title="1">{
+                utils.ErrResponse(w, http.StatusBadRequest, err)
+                return
+        }</span>
+
+        <span class="cov8" title="1">if err := req.Validate(); err != nil </span><span class="cov0" title="0">{
+                utils.ErrResponse(w, http.StatusBadRequest, err)
+                return
+        }</span>
+
+        <span class="cov8" title="1">res, err := h.ctrl.AddItemToReception(r.Context(), req)
+        if err != nil </span><span class="cov8" title="1">{
+                if errors.Is(err, ctrl.ErrNoActiveReception) || errors.Is(err, ctrl.ErrTypeIsNotValid) </span><span class="cov8" title="1">{
+                        utils.ErrResponse(w, http.StatusBadRequest, err)
+                        return
+                }</span>
+                <span class="cov8" title="1">utils.ErrResponse(w, http.StatusInternalServerError, hdl.ErrInternal)
+                return</span>
+        }
+
+        <span class="cov8" title="1">utils.SuccessResponse(w, http.StatusCreated, res)</span>
+}
+</pre>
+		
+		<pre class="file" id="file4" style="display: none">package db
+
+import (
+        "context"
+        "database/sql"
+        "errors"
+        "fmt"
+        "github.com/JMURv/avito-spring/internal/config"
+        dto "github.com/JMURv/avito-spring/internal/dto/gen"
+        md "github.com/JMURv/avito-spring/internal/models"
+        "github.com/JMURv/avito-spring/internal/repo"
+        _ "github.com/golang-migrate/migrate/v4/source/file"
+        "github.com/google/uuid"
+        "github.com/jackc/pgx/v5/pgconn"
+        _ "github.com/jackc/pgx/v5/stdlib"
+        "github.com/jmoiron/sqlx"
+        "go.uber.org/zap"
+        "time"
+)
+
+type Repository struct {
+        conn *sqlx.DB
+}
+
+func New(conf config.Config) *Repository <span class="cov0" title="0">{
+        conn, err := sqlx.Open(
+                "pgx", fmt.Sprintf(
+                        "postgres://%s:%s@%s:%d/%s?sslmode=disable",
+                        conf.DB.User,
+                        conf.DB.Password,
+                        conf.DB.Host,
+                        conf.DB.Port,
+                        conf.DB.Database,
+                ),
+        )
+        if err != nil </span><span class="cov0" title="0">{
+                zap.L().Fatal("Failed to connect to the database", zap.Error(err))
+        }</span>
+
+        <span class="cov0" title="0">ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+        defer cancel()
+
+        if err = conn.PingContext(ctx); err != nil </span><span class="cov0" title="0">{
+                zap.L().Fatal("Failed to ping the database", zap.Error(err))
+        }</span>
+
+        <span class="cov0" title="0">if err = applyMigrations(conn.DB, conf); err != nil </span><span class="cov0" title="0">{
+                zap.L().Fatal("Failed to apply migrations", zap.Error(err))
+        }</span>
+
+        <span class="cov0" title="0">return &amp;Repository{conn: conn}</span>
+}
+
+func (r *Repository) Close() error <span class="cov0" title="0">{
+        return r.conn.Close()
+}</span>
+
+func (r *Repository) GetUserByEmail(ctx context.Context, email string) (*md.User, error) <span class="cov8" title="1">{
+        var res md.User
+        err := r.conn.GetContext(ctx, &amp;res, getUserByEmail, email)
+        if err != nil </span><span class="cov8" title="1">{
+                if errors.Is(err, sql.ErrNoRows) </span><span class="cov8" title="1">{
+                        return nil, repo.ErrNotFound
+                }</span>
+                <span class="cov8" title="1">return nil, err</span>
+        }
+        <span class="cov8" title="1">return &amp;res, nil</span>
+}
+
+func (r *Repository) CreateUser(ctx context.Context, req *dto.RegisterPostReq) (uuid.UUID, error) <span class="cov8" title="1">{
+        var id uuid.UUID
+        err := r.conn.QueryRowContext(
+                ctx, createUser,
+                req.Email,
+                req.Password,
+                req.Role,
+        ).Scan(&amp;id)
+
+        if err != nil </span><span class="cov8" title="1">{
+                return uuid.Nil, err
+        }</span>
+        <span class="cov8" title="1">return id, nil</span>
+}
+
+func (r *Repository) CreatePVZ(ctx context.Context, req *dto.PVZ) (uuid.UUID, time.Time, error) <span class="cov8" title="1">{
+        var id uuid.UUID
+        var createdAt time.Time
+        err := r.conn.QueryRowContext(ctx, createPVZ, req.City).Scan(&amp;id, &amp;createdAt)
+        if err != nil </span><span class="cov8" title="1">{
+                if pgErr, ok := err.(*pgconn.PgError); ok </span><span class="cov8" title="1">{
+                        if pgErr.Code == "22P02" </span><span class="cov8" title="1">{
+                                return uuid.Nil, time.Time{}, repo.ErrCityIsNotValid
+                        }</span>
+                }
+                <span class="cov8" title="1">return uuid.Nil, time.Time{}, err</span>
+        }
+        <span class="cov8" title="1">return id, createdAt, nil</span>
+}
+
+func (r *Repository) GetPVZ(ctx context.Context, page, limit int64, startDate, endDate time.Time) ([]*dto.PvzGetOKItem, error) <span class="cov8" title="1">{
+        rows, err := r.conn.QueryxContext(ctx, getPVZ, startDate, endDate, limit, (page-1)*limit)
+        if err != nil </span><span class="cov8" title="1">{
+                return nil, err
+        }</span>
+
+        <span class="cov8" title="1">defer func(rows *sqlx.Rows) </span><span class="cov8" title="1">{
+                if err := rows.Close(); err != nil </span><span class="cov0" title="0">{
+                        zap.L().Error("Failed to close rows", zap.Error(err))
+                }</span>
+        }(rows)
+
+        <span class="cov8" title="1">pvzMap := make(map[string]*dto.PvzGetOKItem)
+        receptionMap := make(map[string]map[string]int)
+        for rows.Next() </span><span class="cov8" title="1">{
+                var (
+                        pvzID           uuid.UUID
+                        pvzCity         string
+                        pvzCreatedAt    time.Time
+                        receptionID     uuid.UUID
+                        receptionDate   time.Time
+                        receptionStatus string
+                        productID       uuid.UUID
+                        productDate     time.Time
+                        productType     string
+                )
+
+                if err := rows.Scan(
+                        &amp;pvzID,
+                        &amp;pvzCity,
+                        &amp;pvzCreatedAt,
+                        &amp;receptionID,
+                        &amp;receptionDate,
+                        &amp;receptionStatus,
+                        &amp;productID,
+                        &amp;productDate,
+                        &amp;productType,
+                ); err != nil </span><span class="cov8" title="1">{
+                        return nil, err
+                }</span>
+
+                <span class="cov8" title="1">pvzKey := pvzID.String()
+                if _, ok := pvzMap[pvzKey]; !ok </span><span class="cov8" title="1">{
+                        pvzMap[pvzKey] = &amp;dto.PvzGetOKItem{
+                                Pvz: dto.OptPVZ{
+                                        Set: true,
+                                        Value: dto.PVZ{
+                                                ID: dto.OptUUID{
+                                                        Set:   true,
+                                                        Value: pvzID,
+                                                },
+                                                City: dto.PVZCity(pvzCity),
+                                                RegistrationDate: dto.OptDateTime{
+                                                        Set:   true,
+                                                        Value: pvzCreatedAt,
+                                                },
+                                        },
+                                },
+                                Receptions: make([]dto.PvzGetOKItemReceptionsItem, 0),
+                        }
+                        receptionMap[pvzKey] = make(map[string]int)
+                }</span>
+
+                <span class="cov8" title="1">if receptionID == uuid.Nil </span><span class="cov0" title="0">{
+                        continue</span>
+                }
+
+                <span class="cov8" title="1">receptionKey := receptionID.String()
+                currPVZ := pvzMap[pvzKey]
+                if idx, ok := receptionMap[pvzKey][receptionKey]; ok </span><span class="cov0" title="0">{
+                        currPVZ.Receptions[idx].Products = append(
+                                currPVZ.Receptions[idx].Products, dto.Product{
+                                        ID: dto.OptUUID{
+                                                Set:   true,
+                                                Value: productID,
+                                        },
+                                        DateTime: dto.OptDateTime{
+                                                Set:   true,
+                                                Value: productDate,
+                                        },
+                                        Type:        dto.ProductType(productType),
+                                        ReceptionId: receptionID,
+                                },
+                        )
+                }</span> else<span class="cov8" title="1"> {
+                        newReception := dto.PvzGetOKItemReceptionsItem{
+                                Reception: dto.OptReception{
+                                        Set: true,
+                                        Value: dto.Reception{
+                                                ID: dto.OptUUID{
+                                                        Set:   true,
+                                                        Value: receptionID,
+                                                },
+                                                DateTime: receptionDate,
+                                                PvzId:    pvzID,
+                                                Status:   dto.ReceptionStatus(receptionStatus),
+                                        },
+                                },
+                                Products: []dto.Product{
+                                        {
+                                                ID: dto.OptUUID{
+                                                        Set:   true,
+                                                        Value: productID,
+                                                },
+                                                DateTime: dto.OptDateTime{
+                                                        Set:   true,
+                                                        Value: productDate,
+                                                },
+                                                Type:        dto.ProductType(productType),
+                                                ReceptionId: receptionID,
+                                        },
+                                },
+                        }
+                        currPVZ.Receptions = append(currPVZ.Receptions, newReception)
+                        receptionMap[pvzKey][receptionKey] = len(currPVZ.Receptions) - 1
+                }</span>
+        }
+
+        <span class="cov8" title="1">if err = rows.Err(); err != nil </span><span class="cov0" title="0">{
+                return nil, err
+        }</span>
+
+        <span class="cov8" title="1">result := make([]*dto.PvzGetOKItem, 0, len(pvzMap))
+        for _, pvz := range pvzMap </span><span class="cov8" title="1">{
+                result = append(result, pvz)
+        }</span>
+        <span class="cov8" title="1">return result, nil</span>
+}
+
+func (r *Repository) CloseLastReception(ctx context.Context, id uuid.UUID) (*dto.Reception, error) <span class="cov8" title="1">{
+        tx, err := r.conn.BeginTxx(
+                ctx, &amp;sql.TxOptions{
+                        Isolation: sql.LevelRepeatableRead,
+                },
+        )
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, err
+        }</span>
+
+        <span class="cov8" title="1">defer func(tx *sqlx.Tx) </span><span class="cov8" title="1">{
+                if err := tx.Rollback(); err != nil &amp;&amp; !errors.Is(err, sql.ErrTxDone) </span><span class="cov0" title="0">{
+                        zap.L().Error("Failed to rollback transaction", zap.Error(err))
+                }</span>
+        }(tx)
+
+        <span class="cov8" title="1">var res md.Reception
+        err = tx.GetContext(ctx, &amp;res, findLastReceptionForUpdate, id)
+        if err != nil </span><span class="cov8" title="1">{
+                if errors.Is(err, sql.ErrNoRows) </span><span class="cov8" title="1">{
+                        return nil, repo.ErrReceptionAlreadyClosed
+                }</span>
+                <span class="cov8" title="1">return nil, err</span>
+        }
+
+        <span class="cov8" title="1">_, err = tx.ExecContext(ctx, closeReception, res.ID)
+        if err != nil </span><span class="cov8" title="1">{
+                return nil, err
+        }</span>
+
+        <span class="cov8" title="1">if err = tx.Commit(); err != nil </span><span class="cov8" title="1">{
+                return nil, err
+        }</span>
+
+        <span class="cov8" title="1">return &amp;dto.Reception{
+                ID: dto.OptUUID{
+                        Set:   true,
+                        Value: res.ID,
+                },
+                DateTime: res.DateTime,
+                PvzId:    res.PVZID,
+                Status:   dto.ReceptionStatus(res.Status),
+        }, nil</span>
+}
+
+func (r *Repository) DeleteLastProduct(ctx context.Context, id uuid.UUID) error <span class="cov8" title="1">{
+        tx, err := r.conn.BeginTxx(ctx, nil)
+        if err != nil </span><span class="cov0" title="0">{
+                return err
+        }</span>
+
+        <span class="cov8" title="1">defer func(tx *sqlx.Tx) </span><span class="cov8" title="1">{
+                if err := tx.Rollback(); err != nil &amp;&amp; !errors.Is(err, sql.ErrTxDone) </span><span class="cov0" title="0">{
+                        zap.L().Error("Failed to rollback transaction", zap.Error(err))
+                }</span>
+        }(tx)
+
+        <span class="cov8" title="1">var reception md.Reception
+        err = tx.GetContext(ctx, &amp;reception, findLastReception, id)
+        if err != nil </span><span class="cov8" title="1">{
+                if errors.Is(err, sql.ErrNoRows) </span><span class="cov8" title="1">{
+                        return repo.ErrNoActiveReception
+                }</span>
+                <span class="cov8" title="1">return err</span>
+        }
+
+        <span class="cov8" title="1">res, err := tx.ExecContext(ctx, deleteLastProduct, reception.ID)
+        if err != nil </span><span class="cov8" title="1">{
+                return err
+        }</span>
+
+        <span class="cov8" title="1">if aff, _ := res.RowsAffected(); aff == 0 </span><span class="cov8" title="1">{
+                return repo.ErrNoItems
+        }</span>
+
+        <span class="cov8" title="1">if err = tx.Commit(); err != nil </span><span class="cov8" title="1">{
+                return err
+        }</span>
+        <span class="cov8" title="1">return nil</span>
+}
+
+func (r *Repository) CreateReception(ctx context.Context, req *dto.ReceptionsPostReq) (*dto.Reception, error) <span class="cov8" title="1">{
+        tx, err := r.conn.BeginTxx(ctx, nil)
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, err
+        }</span>
+        <span class="cov8" title="1">defer func(tx *sqlx.Tx) </span><span class="cov8" title="1">{
+                if err := tx.Rollback(); err != nil &amp;&amp; !errors.Is(err, sql.ErrTxDone) </span><span class="cov0" title="0">{
+                        zap.L().Error("Failed to rollback transaction", zap.Error(err))
+                }</span>
+        }(tx)
+
+        <span class="cov8" title="1">var res md.Reception
+        err = tx.GetContext(ctx, &amp;res, findLastReceptionForUpdate, req.PvzId)
+        if err != nil </span><span class="cov8" title="1">{
+                if !errors.Is(err, sql.ErrNoRows) </span><span class="cov8" title="1">{
+                        return nil, err
+                }</span>
+        } else<span class="cov8" title="1"> {
+                return nil, repo.ErrReceptionStillOpen
+        }</span>
+
+        <span class="cov8" title="1">err = r.conn.GetContext(ctx, &amp;res, createReception, req.PvzId)
+        if err != nil </span><span class="cov8" title="1">{
+                return nil, err
+        }</span>
+
+        <span class="cov8" title="1">if err = tx.Commit(); err != nil </span><span class="cov8" title="1">{
+                return nil, err
+        }</span>
+
+        <span class="cov8" title="1">return &amp;dto.Reception{
+                ID: dto.OptUUID{
+                        Set:   true,
+                        Value: res.ID,
+                },
+                DateTime: res.DateTime,
+                PvzId:    res.PVZID,
+                Status:   dto.ReceptionStatus(res.Status),
+        }, nil</span>
+}
+
+func (r *Repository) AddItemToReception(ctx context.Context, req *dto.ProductsPostReq) (*dto.Product, error) <span class="cov8" title="1">{
+        var reception md.Reception
+        err := r.conn.GetContext(ctx, &amp;reception, findLastReception, req.PvzId)
+        if err != nil </span><span class="cov8" title="1">{
+                if errors.Is(err, sql.ErrNoRows) </span><span class="cov8" title="1">{
+                        return nil, repo.ErrNoActiveReception
+                }</span>
+                <span class="cov8" title="1">return nil, err</span>
+        }
+
+        <span class="cov8" title="1">var res md.Product
+        err = r.conn.GetContext(ctx, &amp;res, addItemToReception, reception.ID, req.Type)
+        if err != nil </span><span class="cov8" title="1">{
+                if pgErr, ok := err.(*pgconn.PgError); ok </span><span class="cov8" title="1">{
+                        if pgErr.Code == "22P02" </span><span class="cov8" title="1">{
+                                return nil, repo.ErrTypeIsNotValid
+                        }</span>
+                }
+                <span class="cov8" title="1">return nil, err</span>
+        }
+
+        <span class="cov8" title="1">return &amp;dto.Product{
+                ID: dto.OptUUID{
+                        Set:   true,
+                        Value: res.ID,
+                },
+                DateTime: dto.OptDateTime{
+                        Set:   true,
+                        Value: res.DateTime,
+                },
+                Type:        dto.ProductType(res.Type),
+                ReceptionId: res.ReceptionId,
+        }, nil</span>
+}
+
+func (r *Repository) GetPVZList(ctx context.Context) ([]*md.PVZ, error) <span class="cov8" title="1">{
+        var res []*md.PVZ
+        err := r.conn.SelectContext(ctx, &amp;res, listPVZs)
+        if err != nil </span><span class="cov8" title="1">{
+                if errors.Is(err, sql.ErrNoRows) </span><span class="cov0" title="0">{
+                        return res, nil
+                }</span>
+                <span class="cov8" title="1">return nil, err</span>
+        }
+
+        <span class="cov8" title="1">return res, err</span>
+}
+</pre>
+		
+		<pre class="file" id="file5" style="display: none">package db
+
+import (
+        "database/sql"
+        "errors"
+        "github.com/JMURv/avito-spring/internal/config"
+        migrate "github.com/golang-migrate/migrate/v4"
+        pgx "github.com/golang-migrate/migrate/v4/database/pgx/v5"
+        _ "github.com/golang-migrate/migrate/v4/source/file"
+        "go.uber.org/zap"
+        "os"
+        "path/filepath"
+)
+
+func applyMigrations(db *sql.DB, conf config.Config) error <span class="cov0" title="0">{
+        driver, err := pgx.WithInstance(db, &amp;pgx.Config{})
+        if err != nil </span><span class="cov0" title="0">{
+                return err
+        }</span>
+
+        <span class="cov0" title="0">path := os.Getenv("MIGRATIONS_PATH")
+        if path == "" </span><span class="cov0" title="0">{
+                path = filepath.ToSlash(
+                        filepath.Join("internal", "repo", "db", "migration"),
+                )
+        }</span>
+
+        <span class="cov0" title="0">m, err := migrate.NewWithDatabaseInstance("file://"+path, conf.DB.Database, driver)
+        if err != nil </span><span class="cov0" title="0">{
+                return err
+        }</span>
+
+        <span class="cov0" title="0">err = m.Up()
+        if err != nil </span><span class="cov0" title="0">{
+                if errors.Is(err, migrate.ErrNoChange) </span><span class="cov0" title="0">{
+                        zap.L().Info("No migrations to apply")
+                        return nil
+                }</span> else<span class="cov0" title="0"> {
+                        zap.L().Error("Failed to apply migrations", zap.Error(err))
+                        return err
+                }</span>
+        }
+
+        <span class="cov0" title="0">zap.L().Info("Applied migrations")
+        return nil</span>
+}
+</pre>
+		
+		</div>
+	</body>
+	<script>
+	(function() {
+		var files = document.getElementById('files');
+		var visible;
+		files.addEventListener('change', onChange, false);
+		function select(part) {
+			if (visible)
+				visible.style.display = 'none';
+			visible = document.getElementById(part);
+			if (!visible)
+				return;
+			files.value = part;
+			visible.style.display = 'block';
+			location.hash = part;
+		}
+		function onChange() {
+			select(files.value);
+			window.scrollTo(0, 0);
+		}
+		if (location.hash != "") {
+			select(location.hash.substr(1));
+		}
+		if (!visible) {
+			select("file0");
+		}
+	})();
+	</script>
+</html>
